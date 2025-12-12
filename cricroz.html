@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cricroz | International Cricket Hub</title>
+    
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cricroz: { dark: '#0f172a', card: '#1e293b', accent: '#eab308', red: '#ef4444', text: '#f8fafc', light: '#94a3b8' }
+                    },
+                    fontFamily: { sans: ['Poppins', 'sans-serif'], display: ['Montserrat', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html { scroll-behavior: smooth; }
+        
+        /* Ball Hover Animation */
+        .hover-ball-trigger { position: relative; overflow: hidden; }
+        .hover-ball-trigger::after {
+            content: ''; position: absolute; bottom: 0; left: -30px; width: 24px; height: 24px;
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/7/7a/Cricket_ball.png');
+            background-size: cover; border-radius: 50%; opacity: 0; transition: all 0.5s ease; pointer-events: none;
+        }
+        .hover-ball-trigger:hover::after { opacity: 1; left: 100%; transform: rotate(360deg); transition: left 0.6s linear, transform 0.6s linear; }
+
+        /* Animations */
+        @keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        .live-indicator { animation: livePulse 2s infinite; }
+        .spin-anim { animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .slide { display: none; width: 100%; animation: fadeEffect 0.5s; }
+        .slide.active { display: flex; flex-direction: column; justify-content: center; }
+        @keyframes fadeEffect { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body class="bg-cricroz-dark text-cricroz-text antialiased flex flex-col min-h-screen">
+
+    <nav class="sticky top-0 z-50 bg-cricroz-dark/95 backdrop-blur-md border-b border-gray-800 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex-shrink-0 flex items-center gap-2 hover-ball-trigger cursor-pointer group">
+                    <div class="w-10 h-10 rounded-full bg-cricroz-accent flex items-center justify-center text-black font-extrabold text-xl group-hover:rotate-12 transition">C</div>
+                    <span class="font-display font-extrabold text-2xl tracking-tighter text-white">Cric<span class="text-cricroz-accent">roz</span></span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-8">
+                        <a href="#home" class="hover:text-cricroz-accent transition-colors duration-300 font-semibold hover-ball-trigger py-2 text-sm uppercase tracking-wide">Matches</a>
+                        <a href="#blog" class="hover:text-cricroz-accent transition-colors duration-300 font-semibold hover-ball-trigger py-2 text-sm uppercase tracking-wide">News</a>
+                        <a href="#rankings" class="hover:text-cricroz-accent transition-colors duration-300 font-semibold hover-ball-trigger py-2 text-sm uppercase tracking-wide">Rankings</a>
+                        <a href="#contact" class="px-5 py-2 rounded-full bg-cricroz-accent text-black font-bold text-sm hover:bg-white transition hover-ball-trigger shadow-lg">About Us</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <section id="home" class="pt-10 pb-6">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center mb-6 border-b border-gray-800 pb-2">
+                <h2 class="text-cricroz-accent font-display font-bold uppercase tracking-widest text-sm flex items-center gap-2">
+                    <i class="fas fa-circle text-[10px] text-red-500 live-indicator"></i> T20 & ODI Center
+                </h2>
+                <div class="flex items-center gap-4">
+                    <span id="api-status" class="text-xs text-gray-500 font-mono hidden md:block">Ready to Scan</span>
+                    <button id="refresh-btn" class="text-gray-400 hover:text-white transition p-2 rounded-full bg-gray-800 hover:bg-gray-700 shadow-md">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="relative bg-gradient-to-br from-gray-900 via-[#1a2236] to-cricroz-card rounded-3xl border border-gray-700 shadow-2xl overflow-hidden hover-ball-trigger group min-h-[300px] flex items-center">
+                <div class="absolute top-0 right-0 -mt-20 -mr-20 w-64 h-64 bg-cricroz-accent opacity-5 rounded-full blur-3xl z-0 pointer-events-none"></div>
+                
+                <button id="prev-slide" class="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/30 hover:bg-cricroz-accent hover:text-black z-30 text-white transition flex items-center justify-center hidden backdrop-blur-sm"><i class="fas fa-chevron-left"></i></button>
+                
+                <div id="slider-content" class="w-full px-12 relative z-10 flex items-center justify-center h-full">
+                    <div class="text-center text-gray-400 font-bold animate-pulse flex flex-col items-center gap-3">
+                        <i class="fas fa-satellite-dish text-4xl mb-2"></i>
+                        <span id="loading-msg">Initializing Data Feed...</span>
+                    </div>
+                </div>
+
+                <button id="next-slide" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/30 hover:bg-cricroz-accent hover:text-black z-30 text-white transition flex items-center justify-center hidden backdrop-blur-sm"><i class="fas fa-chevron-right"></i></button>
+                <div id="slider-dots" class="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-20"></div>
+            </div>
+        </div>
+    </section>
+
+    <div class="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 lg:grid-cols-3 gap-12">
+        
+        <div class="lg:col-span-2 space-y-12">
+            
+            <section id="blog">
+                <div class="flex justify-between items-end mb-8 border-l-4 border-cricroz-accent pl-4">
+                    <h2 class="text-3xl font-display font-bold text-white">Latest <span class="text-cricroz-light">Headlines</span></h2>
+                    <a href="#" class="text-sm text-cricroz-accent hover:underline">View All</a>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-cricroz-card rounded-2xl overflow-hidden shadow-lg border border-gray-700 hover-ball-trigger cursor-pointer group transition h-full flex flex-col">
+                        <div class="h-48 overflow-hidden relative">
+                            <img src="https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
+                            <div class="absolute inset-0 bg-black/20 group-hover:bg-transparent transition"></div>
+                        </div>
+                        <div class="p-6 flex-1 flex flex-col">
+                            <div class="text-xs text-cricroz-accent font-bold mb-3 uppercase tracking-wider flex items-center gap-2"><i class="far fa-clock"></i> Today</div>
+                            <h3 class="text-xl font-bold text-white group-hover:text-cricroz-accent transition leading-snug mb-2">Champions Trophy 2025: Venue & Schedule Update</h3>
+                            <p class="text-gray-400 text-sm line-clamp-2">The ICC has released the tentative schedule for the upcoming Champions Trophy.</p>
+                        </div>
+                    </div>
+                    <div class="bg-cricroz-card rounded-2xl overflow-hidden shadow-lg border border-gray-700 hover-ball-trigger cursor-pointer group transition h-full flex flex-col">
+                        <div class="h-48 overflow-hidden relative">
+                            <img src="https://goyahills.com/wp-content/uploads/2025/03/rohit-sharma.jpg" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
+                            <div class="absolute inset-0 bg-black/20 group-hover:bg-transparent transition"></div>
+                        </div>
+                        <div class="p-6 flex-1 flex flex-col">
+                            <div class="text-xs text-cricroz-accent font-bold mb-3 uppercase tracking-wider flex items-center gap-2"><i class="far fa-clock"></i> Yesterday</div>
+                            <h3 class="text-xl font-bold text-white group-hover:text-cricroz-accent transition leading-snug">ICC Player Rankings: Major Shifts in ODI</h3>
+                            <p class="text-gray-400 text-sm line-clamp-2">See who climbed the ladder in the latest weekly update released by the ICC.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="videos">
+                <h2 class="text-3xl font-display font-bold text-white mb-8 border-l-4 border-red-500 pl-4">Match <span class="text-red-500">Highlights</span></h2>
+                <div class="bg-cricroz-card rounded-2xl overflow-hidden shadow-xl border border-gray-700 hover-ball-trigger group">
+                    
+                    <div class="aspect-w-16 aspect-h-9 w-full bg-black relative cursor-pointer" style="padding-bottom: 56.25%;">
+                         <img src="https://img.youtube.com/vi/CgOFqAP_H9o/maxresdefault.jpg" class="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition duration-500" alt="Video Thumbnail">
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="w-16 h-16 bg-red-600 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                               <a href ="https://www.youtube.com/watch?v=CgOFqAP_H9o"></a> <i class="fas fa-play text-white text-2xl pl-1"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-white mb-2">BCCI Double Standards Behaviour Towards Sernior Players</h3>
+                        <p class="text-sm text-gray-400">Management, coach and Chief Selectors are not on same page.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="space-y-10">
+            
+            <div id="rankings" class="bg-cricroz-card rounded-2xl p-6 border border-gray-700 hover-ball-trigger shadow-lg">
+                <h3 class="font-display font-bold text-xl mb-6 border-b border-gray-600 pb-3 flex justify-between items-center">
+                    <span>ICC ODI Men's Rankings</span>
+                    <i class="fas fa-trophy text-cricroz-accent"></i>
+                </h3>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between p-4 bg-gray-800/50 rounded-xl border border-gray-700">
+                        <div class="flex items-center gap-3">
+                            <div class="text-2xl font-bold text-gray-500">01</div>
+                            <div>
+                                <p class="text-white font-bold leading-none">Rohit Sharma</p>
+                                <p class="text-[10px] text-gray-400 mt-1">Ind • ODI Batting</p>
+                            </div>
+                        </div>
+                        <div class="text-cricroz-accent font-mono font-bold">824</div>
+                    </div>
+                    <div class="flex items-center justify-between p-4 bg-gray-800/50 rounded-xl border border-gray-700">
+                        <div class="flex items-center gap-3">
+                            <div class="text-2xl font-bold text-gray-500">02</div>
+                            <div>
+                                <p class="text-white font-bold leading-none">Virat Kohli</p>
+                                <p class="text-[10px] text-gray-400 mt-1">IND • ODI Batting</p>
+                            </div>
+                        </div>
+                        <div class="text-cricroz-accent font-mono font-bold">870</div>
+                    </div>
+                    <div class="flex items-center justify-between p-4 bg-gray-800/50 rounded-xl border border-gray-700">
+                        <div class="flex items-center gap-3">
+                            <div class="text-2xl font-bold text-gray-500">03</div>
+                            <div>
+                                <p class="text-white font-bold leading-none">Daryl Michtell</p>
+                                <p class="text-[10px] text-gray-400 mt-1">NZ • ODI Batting</p>
+                            </div>
+                        </div>
+                        <div class="text-cricroz-accent font-mono font-bold">444</div>
+                    </div>
+                    <div class="flex items-center justify-between p-4 bg-gray-800/50 rounded-xl border border-gray-700">
+                        <div class="flex items-center gap-3">
+                            <div class="text-2xl font-bold text-gray-500">04</div>
+                            <div>
+                                <p class="text-white font-bold leading-none">Ibrahim Zadran</p>
+                                <p class="text-[10px] text-gray-400 mt-1">Afg • ODI Batting</p>
+                            </div>
+                        </div>
+                        <div class="text-cricroz-accent font-mono font-bold">444</div>
+                    </div>
+                </div>
+                <button class="w-full mt-6 py-2 text-sm text-center text-gray-400 hover:text-white transition border border-gray-600 rounded-lg hover:bg-gray-700">View Full Tables</button>
+            </div>
+            
+            <div class="bg-gradient-to-br from-cricroz-accent to-yellow-600 rounded-2xl p-8 text-black text-center hover-ball-trigger shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-white opacity-10 rounded-full -mt-10 -mr-10 pointer-events-none"></div>
+                <h4 class="font-bold text-2xl mb-2 font-display">Join the Squad</h4>
+                <p class="text-sm font-medium mb-6 opacity-90">Get exclusive stats & analysis delivered to your inbox.</p>
+                <div class="space-y-3">
+                    <input type="email" placeholder="Enter your email" class="w-full p-3 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-black shadow-inner bg-white/90">
+                    <button class="w-full bg-black text-white py-3 rounded-lg font-bold text-sm hover:bg-gray-800 transition shadow-lg">Subscribe Now</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section id="contact" class="py-20 bg-[#161f32] border-t border-gray-800">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="grid md:grid-cols-2 gap-16 items-start">
+                
+                <div class="space-y-6">
+                    <h2 class="text-4xl font-display font-bold text-white mb-6">About <span class="text-cricroz-accent">Cricroz</span></h2>
+                    <p class="text-gray-300 text-lg leading-relaxed">
+                        Cricroz is the ultimate destination for the modern cricket fan. Born from a passion for the gentleman's game, we provide hyper-accurate live scores, deep statistical analysis, and comprehensive coverage of International Cricket.
+                    </p>
+                    <p class="text-gray-400 leading-relaxed">
+                        Whether it's the Ashes, the World Cup, or a bilateral T20I series, Cricroz brings you closer to the action with zero latency.
+                    </p>
+                    <div class="flex gap-8 pt-4">
+                        <div>
+                            <div class="text-3xl font-bold text-white">30k+</div>
+                            <div class="text-sm text-cricroz-accent">Monthly Viewers</div>
+                        </div>
+                        <div>
+                            <div class="text-3xl font-bold text-white">100%</div>
+                            <div class="text-sm text-cricroz-accent">Live Uptime</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-cricroz-card p-10 rounded-3xl border border-gray-700 shadow-2xl hover-ball-trigger">
+                    <h3 class="text-2xl font-bold text-white mb-8">Get in <span class="text-cricroz-accent">Touch</span></h3>
+                    
+                    <div class="space-y-8">
+                        <div class="flex items-start gap-5">
+                            <div class="w-12 h-12 rounded-full bg-gray-800 flex items-center justify-center flex-shrink-0 text-cricroz-accent border border-gray-700">
+                                <i class="fas fa-map-marker-alt text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-white font-bold text-lg">Our Headquarters</h4>
+                                <p class="text-gray-400 mt-1">Cricroz | Cricrozofficial<br>Kamalnath Nagar, Bettiah,<br>Bihar, India - 845438</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-5">
+                            <div class="w-12 h-12 rounded-full bg-gray-800 flex items-center justify-center flex-shrink-0 text-cricroz-accent border border-gray-700">
+                                <i class="fas fa-envelope text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-white font-bold text-lg">Email Us</h4>
+                                <p class="text-gray-400 mt-1">cricrozofficial@gmail.com<br>cricrozindia@gmail.com</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-5">
+                            <div class="w-12 h-12 rounded-full bg-gray-800 flex items-center justify-center flex-shrink-0 text-cricroz-accent border border-gray-700">
+                                <i class="fas fa-phone-alt text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-white font-bold text-lg">Media Inquiries</h4>
+                                <p class="text-gray-400 mt-1">+91 94309 13544</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-black border-t border-gray-800 pt-16 pb-8 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <div class="flex justify-center items-center gap-2 mb-8">
+                <div class="w-10 h-10 rounded-full bg-cricroz-accent flex items-center justify-center text-black font-bold text-lg">C</div>
+                <span class="font-display font-bold text-3xl text-white">Cric<span class="text-cricroz-accent">roz</span></span>
+            </div>
+            
+            <div class="flex justify-center flex-wrap gap-6 mb-12 text-2xl">
+                <a href="https://www.youtube.com/@Cricrozofficial" class="w-12 h-12 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:bg-red-600 hover:text-white transition transform hover:-translate-y-1 shadow-lg"><i class="fab fa-youtube"></i></a>
+                <a href="https://www.instagram.com/cricrozofficial/" class="w-12 h-12 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:bg-pink-600 hover:text-white transition transform hover:-translate-y-1 shadow-lg"><i class="fab fa-instagram"></i></a>
+                <a href="https://x.com/cricrozofficial" class="w-12 h-12 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:bg-black hover:text-white border border-gray-800 transition transform hover:-translate-y-1 shadow-lg"><i class="fa-brands fa-x-twitter"></i></a>
+                <a href="https://www.threads.com/@cricrozofficial" class="w-12 h-12 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:bg-white hover:text-black transition transform hover:-translate-y-1 shadow-lg"><i class="fa-brands fa-threads"></i></a>
+                <a href="https://www.facebook.com/cricrozofficial/" class="w-12 h-12 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:bg-blue-600 hover:text-white transition transform hover:-translate-y-1 shadow-lg"><i class="fab fa-facebook-f"></i></a>
+                <a href="https://www.whatsapp.com/channel/0029VaTmd4w3mFY9g2VABm2w?utm_source=threads&utm_medium=social&utm_content=link_in_bio" class="w-12 h-12 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:bg-blue-700 hover:text-white transition transform hover:-translate-y-1 shadow-lg"><i class="fab fa-whatsapp"></i></a>
+            </div>
+
+            <p class="text-gray-600 text-sm">&copy; 2025 Cricroz Official. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        const API_KEY = "bf8acc28-24a2-424a-8802-b021e152e741"; 
+        let currentMatches = [];
+        let currentSlideIndex = 0;
+
+        $(document).ready(function() {
+            initApp();
+            $('#refresh-btn').click(initApp);
+            $('#next-slide').click(() => goToSlide(currentSlideIndex + 1));
+            $('#prev-slide').click(() => goToSlide(currentSlideIndex - 1));
+        });
+
+        function initApp() {
+            $('#loading-msg').text("Scanning Data...");
+            $('#refresh-btn i').addClass('spin-anim');
+            // Start Recursive Fetch from Offset 0
+            fetchMatchesFromOffset(0, []);
+        }
+
+        // ---------- 1. ROBUST RECURSIVE FETCH ----------
+        function fetchMatchesFromOffset(offset, accumulatedData) {
+            const pageSize = 25;
+            // Cap at 200 matches (8 pages) to avoid infinite loops if API is huge
+            if(offset > 200) { 
+                processMatches(accumulatedData); 
+                $('#refresh-btn i').removeClass('spin-anim');
+                return; 
+            }
+
+            $('#loading-msg').text(`Scanning Offset ${offset}...`);
+
+            // Using GET on 'currentMatches' as required by API specs
+            const url = `https://api.cricapi.com/v1/currentMatches?apikey=${API_KEY}&offset=${offset}`;
+
+            $.get(url, function(data) {
+                if (!data || data.status !== "success" || !Array.isArray(data.data)) {
+                    // Stop on failure and process what we have
+                    processMatches(accumulatedData);
+                    $('#refresh-btn i').removeClass('spin-anim');
+                    return;
+                }
+
+                const fetchedArray = data.data;
+                const newData = accumulatedData.concat(fetchedArray);
+
+                const totalRows = data.info && (data.info.totalRows || data.info.total) ? (data.info.totalRows || data.info.total) : null;
+                
+                if (totalRows !== null) {
+                    if (newData.length < totalRows) {
+                        fetchMatchesFromOffset(offset + pageSize, newData);
+                    } else {
+                        processMatches(newData);
+                        $('#refresh-btn i').removeClass('spin-anim');
+                    }
+                } else {
+                    // Fallback: if full page returned, assume more might exist
+                    if (fetchedArray.length === pageSize) {
+                        fetchMatchesFromOffset(offset + pageSize, newData);
+                    } else {
+                        processMatches(newData);
+                        $('#refresh-btn i').removeClass('spin-anim');
+                    }
+                }
+            }).fail(function(err) {
+                processMatches(accumulatedData);
+                $('#refresh-btn i').removeClass('spin-anim');
+            });
+        }
+
+        // ---------- 2. PROCESS & FILTER (T20/ODI Only, 48 Hours) ----------
+        function processMatches(allMatches) {
+            const now = new Date();
+            // 48 Hours Lookback
+            const cutoffTime = new Date(now.getTime() - (48 * 60 * 60 * 1000)); 
+
+            let validMatches = allMatches.filter(m => {
+                // A. Format Check: ODI or T20 Only (Strictly no Tests)
+                let type = m.matchType ? m.matchType.toLowerCase() : "";
+                if(!["odi", "t20", "t20i"].includes(type)) return false;
+
+                // B. Time Check: 48h for ended matches
+                if(m.matchEnded) {
+                    let mDate = new Date(m.dateTimeGMT);
+                    if(mDate < cutoffTime) return false;
+                }
+
+                return true;
+            });
+
+            // Sort: Live -> Newest -> Upcoming
+            validMatches.sort((a, b) => {
+                let aLive = a.matchStarted && !a.matchEnded;
+                let bLive = b.matchStarted && !b.matchEnded;
+                if(aLive && !bLive) return -1;
+                if(!aLive && bLive) return 1;
+                return new Date(b.dateTimeGMT) - new Date(a.dateTimeGMT);
+            });
+
+            currentMatches = validMatches.slice(0, 15);
+            
+            if(currentMatches.length > 0) {
+                $('#api-status').text("Synced: " + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}));
+                renderSlider();
+            } else {
+                $('#slider-content').html(`<div class="text-center text-gray-400 p-4">No T20/ODI matches found in last 48h.<br><span class="text-xs">Check back later.</span></div>`);
+                $('#prev-slide, #next-slide').addClass('hidden');
+            }
+        }
+
+        // ---------- 3. ROBUST SCORE PARSING ----------
+        function formatScore(scoreArray, teamObj) {
+            if (!scoreArray || !Array.isArray(scoreArray) || scoreArray.length === 0) return "0/0";
+
+            // Build list of identifiers
+            const ids = [];
+            if (teamObj) {
+                if (teamObj.name) ids.push(teamObj.name.toLowerCase());
+                if (teamObj.shortname) ids.push(teamObj.shortname.toLowerCase());
+                if (teamObj.shortName) ids.push(teamObj.shortName.toLowerCase());
+                if (teamObj.id) ids.push(String(teamObj.id));
+            }
+
+            function entryMatchesTeam(entry) {
+                if (!entry) return false;
+                if (entry.inning && typeof entry.inning === 'string') {
+                    const low = entry.inning.toLowerCase();
+                    if (ids.some(id => id && low.includes(id))) return true;
+                }
+                if (entry.team && typeof entry.team === 'string') {
+                    const low = entry.team.toLowerCase();
+                    if (ids.some(id => id && low.includes(id))) return true;
+                }
+                const combined = JSON.stringify(entry).toLowerCase();
+                if (ids.some(id => id && combined.includes(id))) return true;
+                return false;
+            }
+
+            function formatEntry(e) {
+                const runs = (e.r ?? e.runs ?? e.score ?? null);
+                const wickets = (e.w ?? e.wickets ?? e.wkts ?? null);
+                const overs = (e.o ?? e.overs ?? e.ov ?? null);
+
+                let runsStr = (runs === null) ? '' : String(runs);
+                let wkStr = (wickets === null) ? '' : String(wickets);
+                let base = (runsStr || wkStr) ? `${runsStr}/${wkStr}` : '';
+
+                if (base === '' && e.summary) base = e.summary; 
+                if (overs) base += ` (${overs})`;
+                return base || "0/0";
+            }
+
+            // Find matching innings
+            const matched = scoreArray.filter(entry => entryMatchesTeam(entry));
+            if (matched.length === 0) {
+                // Fallback to first entry if no name match found
+                return formatEntry(scoreArray[0]);
+            }
+
+            return matched.map(formatEntry).join(" & ");
+        }
+
+        // ---------- 4. RENDER SLIDER ----------
+        function renderSlider() {
+            let container = $('#slider-content');
+            let dotsContainer = $('#slider-dots');
+            
+            container.empty();
+            dotsContainer.empty();
+
+            if(currentMatches.length > 1) {
+                $('#prev-slide, #next-slide').removeClass('hidden');
+            } else {
+                $('#prev-slide, #next-slide').addClass('hidden');
+            }
+
+            currentMatches.forEach((match, index) => {
+                let t1 = match.teamInfo[0];
+                let t2 = match.teamInfo[1];
+                let s1 = formatScore(match.score, t1);
+                let s2 = formatScore(match.score, t2);
+                let isLive = !match.matchEnded && match.matchStarted;
+                let badgeClass = isLive ? "bg-red-600 text-white live-indicator" : "bg-gray-600 text-white";
+                let badgeText = isLive ? "LIVE" : (match.matchStarted ? "RESULT" : "UPCOMING");
+
+                let slideHtml = `
+                    <div class="slide ${index === 0 ? 'active' : ''}" data-index="${index}">
+                        <div class="flex justify-between items-center w-full mb-6 relative">
+                            <div class="flex items-center gap-4 w-[40%]">
+                                <img src="${t1.img || 'https://via.placeholder.com/60'}" class="w-16 h-16 object-cover rounded-xl bg-gray-800 shadow-lg border border-gray-700">
+                                <div class="hidden md:block">
+                                    <h3 class="text-2xl font-bold text-white leading-none tracking-tight">${t1.shortname || "T1"}</h3>
+                                    <p class="text-cricroz-accent font-mono text-lg font-bold whitespace-nowrap mt-1">${s1}</p>
+                                </div>
+                                <div class="md:hidden">
+                                     <h3 class="text-xl font-bold text-white">${t1.shortname || "T1"}</h3>
+                                     <p class="text-cricroz-accent font-mono text-xs font-bold">${s1}</p>
+                                </div>
+                            </div>
+                            <div class="text-center w-[20%] flex flex-col items-center justify-center">
+                                <span class="px-3 py-1 text-[10px] font-bold rounded-full mb-2 ${badgeClass} shadow-lg tracking-wider">${badgeText}</span>
+                                <div class="text-xs text-gray-500 font-bold tracking-[0.2em]">VS</div>
+                                <div class="text-[10px] text-gray-600 font-bold mt-1 uppercase">${match.matchType}</div>
+                            </div>
+                            <div class="flex items-center gap-4 w-[40%] justify-end text-right">
+                                <div class="hidden md:block">
+                                    <h3 class="text-2xl font-bold text-white leading-none tracking-tight">${t2.shortname || "T2"}</h3>
+                                    <p class="text-cricroz-accent font-mono text-lg font-bold whitespace-nowrap mt-1">${s2}</p>
+                                </div>
+                                <div class="md:hidden">
+                                     <h3 class="text-xl font-bold text-white">${t2.shortname || "T2"}</h3>
+                                     <p class="text-cricroz-accent font-mono text-xs font-bold">${s2}</p>
+                                </div>
+                                <img src="${t2.img || 'https://via.placeholder.com/60'}" class="w-16 h-16 object-cover rounded-xl bg-gray-800 shadow-lg border border-gray-700">
+                            </div>
+                        </div>
+                        <div class="w-full bg-black/40 rounded-lg p-3 text-center border border-gray-700 backdrop-blur-sm">
+                            <p class="text-cricroz-accent font-bold text-sm uppercase tracking-wide shadow-black drop-shadow-md">${match.status}</p>
+                            <p class="text-[10px] text-gray-500 mt-1">${match.name}</p>
+                        </div>
+                    </div>
+                `;
+                container.append(slideHtml);
+
+                let dot = $('<div class="w-2 h-2 rounded-full cursor-pointer transition"></div>');
+                if(index === 0) dot.addClass('bg-cricroz-accent'); else dot.addClass('bg-gray-600');
+                dot.click(() => goToSlide(index));
+                dotsContainer.append(dot);
+            });
+        }
+
+        function goToSlide(index) {
+            let slides = $('.slide');
+            let dots = $('#slider-dots div');
+            if(slides.length === 0) return;
+            if (index >= slides.length) index = 0;
+            if (index < 0) index = slides.length - 1;
+            slides.removeClass('active').css('display', 'none');
+            dots.removeClass('bg-cricroz-accent').addClass('bg-gray-600');
+            $(slides[index]).addClass('active').css('display', 'flex');
+            $(dots[index]).removeClass('bg-gray-600').addClass('bg-cricroz-accent');
+            currentSlideIndex = index;
+        }
+    </script>
+</body>
+</html>
